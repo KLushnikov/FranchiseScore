@@ -1,0 +1,66 @@
+﻿using FranchiseScore.Data.EfCore.Tables;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FranchiseScore.Data.EfCore.Configurations
+{
+    internal class TitleConfiguration : IEntityTypeConfiguration<Title>
+    {
+        internal static readonly double[] value = [0.0, 10.0];
+
+        public void Configure(EntityTypeBuilder<Title> builder)
+        {
+            builder.HasKey(e => e.TitleId);
+            builder.Property(e => e.TitleId)
+                .ValueGeneratedOnAdd();
+
+            builder.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(250);
+
+            builder.Property(e => e.JapaneseName)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            builder.Property(e => e.EnglishName)
+                .IsRequired()
+                .HasMaxLength(250);
+
+            builder.Property(e => e.Score)
+                .HasPrecision(4, 2)
+                .HasAnnotation("Range", value);
+
+            builder.Property(e => e.Episodes)
+                .HasAnnotation("MinValue", 0);
+
+            builder.Property(e => e.StartDate)
+                .IsRequired();
+
+            builder.Property(e => e.EndDate)
+                .IsRequired(false);
+
+            builder.Property(e => e.ScoredUsersCount)
+                .HasDefaultValue(0);
+
+            builder.HasMany(t => t.TitleStudios)
+                .WithOne(ts => ts.Title)
+                .HasForeignKey(ts => ts.TitleId);
+
+            builder.HasMany(t => t.TitleGenres)
+                .WithOne(ts => ts.Title)
+                .HasForeignKey(ts => ts.TitleId);
+
+            builder.HasMany(t => t.TitleThemes)
+                .WithOne(ts => ts.Title)
+                .HasForeignKey(ts => ts.TitleId);
+
+            builder.HasMany(t => t.TitleDemographics)
+                .WithOne(ts => ts.Title)
+                .HasForeignKey(ts => ts.TitleId);
+
+            builder.HasOne(t => t.Source).WithMany(s => s.Titles)
+                .HasForeignKey(t => t.SourceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}
