@@ -47,19 +47,23 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .HasForeignKey(ts => ts.TitleId);
 
             builder.HasMany(t => t.TitleGenres)
-                .WithOne(ts => ts.Title)
-                .HasForeignKey(ts => ts.TitleId);
+                .WithOne(tg => tg.Title)
+                .HasForeignKey(tg => tg.TitleId);
 
             builder.HasMany(t => t.TitleThemes)
-                .WithOne(ts => ts.Title)
-                .HasForeignKey(ts => ts.TitleId);
+                .WithOne(th => th.Title)
+                .HasForeignKey(th => th.TitleId);
 
             builder.HasMany(t => t.TitleDemographics)
-                .WithOne(ts => ts.Title)
-                .HasForeignKey(ts => ts.TitleId);
+                .WithOne(td => td.Title)
+                .HasForeignKey(td => td.TitleId);
 
             builder.HasOne(t => t.Source).WithMany(s => s.Titles)
                 .HasForeignKey(t => t.SourceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(t => t.Franchise).WithMany(f => f.Titles)
+                .HasForeignKey(t => t.FranchiseId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

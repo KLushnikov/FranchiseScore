@@ -24,5 +24,8 @@ namespace FranchiseScore.Data.EfCore.Tables
 
         public int SourceId { get; set; }
         public Source Source { get; set; } = null!;
+
+        public int FranchiseId { get; set; }
+        public Franchise Franchise { get; set; } = null!;
     }
 }
