@@ -2,9 +2,9 @@
 
 namespace FranchiseScore.Data.EfCore.Contexts
 {
-    public class AnimeDbContextSqlite : AnimeDbContext
+    public class FranchiseDbContextSqlite : FranchiseDbContext
     {
-        public AnimeDbContextSqlite()
+        public FranchiseDbContextSqlite()
         {
             Database.EnsureCreated();
         }
@@ -13,7 +13,7 @@ namespace FranchiseScore.Data.EfCore.Contexts
         {
             if (!optionsBuilder.IsConfigured)
             {
-                optionsBuilder.UseSqlite($"Data Source=anime.db");
+                optionsBuilder.UseSqlite($"Data Source=local.db");
             }
         }
     }

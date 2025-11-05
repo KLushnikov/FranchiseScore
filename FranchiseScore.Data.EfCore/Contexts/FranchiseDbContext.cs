@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace FranchiseScore.Data.EfCore.Contexts
 {
-    public class AnimeDbContext : DbContext
+    public class FranchiseDbContext : DbContext
     {
         public DbSet<Title> Titles => Set<Title>();
         public DbSet<Studio> Studios => Set<Studio>();
@@ -12,6 +12,9 @@ namespace FranchiseScore.Data.EfCore.Contexts
         public DbSet<Theme> Themes => Set<Theme>();
         public DbSet<Demographic> Demographics => Set<Demographic>();
         public DbSet<Source> Sources => Set<Source>();
+        public DbSet<Franchise> Franchises => Set<Franchise>();
+
+
 
         public DbSet<TitleStudio> TitleStudios => Set<TitleStudio>();
         public DbSet<TitleGenre> TitleGenres => Set<TitleGenre>();
