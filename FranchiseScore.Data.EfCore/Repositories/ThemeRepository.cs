@@ -1,0 +1,88 @@
+﻿using FranchiseScore.Core.Dtos;
+using FranchiseScore.Data.EfCore.Contexts;
+using FranchiseScore.Data.Interfaces.Repositories;
+using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
+
+namespace FranchiseScore.Data.EfCore.Repositories
+{
+    public class ThemeRepository(FranchiseDbContext dbContext) : IBaseRepository<IdNameDto>
+    {
+        private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+
+        public async Task<IdNameDto> CreateOrEditAsync(IdNameDto item, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            if (string.IsNullOrWhiteSpace(item.Name))
+            {
+                throw new ArgumentException("Name must be provided", nameof(item));
+            }
+
+            Tables.Theme entity;
+            if (await _dbContext.Themes.AnyAsync(x => x.ThemeId == item.Id, cancellationToken))
+            {
+                entity = await _dbContext.Themes.FirstAsync(x => x.ThemeId == item.Id, cancellationToken);
+                entity.Name = item.Name;
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return item;
+            }
+
+            entity = new()
+            {
+                Name = item.Name,
+            };
+
+            await _dbContext.Themes.AddAsync(entity, cancellationToken);
+
+            try
+            {
+                await _dbContext.SaveChangesAsync(true, cancellationToken);
+            }
+            catch (DbUpdateException ex)
+            {
+                Debug.WriteLine(ex);
+                throw;
+            }
+
+            return new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+        }
+
+        public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var entity = await _dbContext.Themes.FirstOrDefaultAsync(x => x.ThemeId == id, cancellationToken);
+
+            if (entity == null)
+            {
+                return 0;
+            }
+
+            _dbContext.Themes.Remove(entity);
+            return await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<IEnumerable<IdNameDto>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            return await _dbContext.Themes.AsNoTracking()
+                .Select(x => new IdNameDto { Id = x.ThemeId, Name = x.Name })
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var entity = await _dbContext.Themes
+                .AsNoTracking().FirstOrDefaultAsync(x => x.ThemeId == id, cancellationToken);
+
+            return entity is null ? null : new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+        }
+
+        public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
+        {
+            var entity = await _dbContext.Themes
+                .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
+
+            return entity is null ? null : new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+        }
+
+    }
+}
