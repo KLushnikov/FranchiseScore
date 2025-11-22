@@ -10,7 +10,7 @@ namespace FranchiseScore.Data.EfCore.Repositories
     {
         private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
 
-        public async Task<TitleDto> CreateOrEditAsync(TitleDto item, CancellationToken cancellationToken = default)
+        public async Task<TitleDto> GetOrCreateAsync(TitleDto item, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(item);
 
@@ -19,17 +19,24 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw new ArgumentException("Name must be provided", nameof(item));
             }
 
-            Tables.Title entity;
-            if (await _dbContext.Titles.AnyAsync(x => x.TitleId == item.Id, cancellationToken))
+            TitleDto? result = null;
+            if (item.Id != default)
             {
-                entity = await _dbContext.Titles.FirstAsync(x => x.TitleId == item.Id, cancellationToken);
-                entity.Name = item.Name;
-                entity.Score = item.Score;
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                return item;
+                result = await GetValueByIdAsync(item.Id, cancellationToken);
+                if (result is not null)
+                {
+                    return result;
+                }
             }
 
-            entity = new()
+            result ??= await GetValueByNameAsync(item.Name, cancellationToken);
+
+            if (result is not null)
+            {
+                return result;
+            }
+
+            var entity = new Tables.Title()
             {
                 Name = item.Name,
                 Score = item.Score,
