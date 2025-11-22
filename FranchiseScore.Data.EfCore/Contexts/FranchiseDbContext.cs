@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace FranchiseScore.Data.EfCore.Contexts
 {
-    public class FranchiseDbContext : DbContext
+    public class FranchiseDbContext(DbContextOptions<FranchiseDbContext> options) : DbContext(options)
     {
         public DbSet<Title> Titles => Set<Title>();
         public DbSet<Studio> Studios => Set<Studio>();
@@ -13,7 +13,6 @@ namespace FranchiseScore.Data.EfCore.Contexts
         public DbSet<Demographic> Demographics => Set<Demographic>();
         public DbSet<Source> Sources => Set<Source>();
         public DbSet<Franchise> Franchises => Set<Franchise>();
-
 
 
         public DbSet<TitleStudio> TitleStudios => Set<TitleStudio>();
