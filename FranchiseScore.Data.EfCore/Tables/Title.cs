@@ -6,6 +6,7 @@ namespace FranchiseScore.Data.EfCore.Tables
     {
         public int TitleId { get; set; }
         public string Name { get; set; } = null!;
+        public string Url { get; set; } = null!;
         public string? JapaneseName { get; set; }
         public string? EnglishName { get; set; }
 
@@ -22,10 +23,10 @@ namespace FranchiseScore.Data.EfCore.Tables
         public ICollection<TitleTheme> TitleThemes { get; set; } = [];
         public ICollection<TitleDemographic> TitleDemographics { get; set; } = [];
 
-        public int SourceId { get; set; }
+        public int? SourceId { get; set; }
         public Source? Source { get; set; }
 
-        public int FranchiseId { get; set; }
+        public int? FranchiseId { get; set; }
         public Franchise? Franchise { get; set; }
     }
 }

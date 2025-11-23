@@ -6,7 +6,7 @@ using System.Diagnostics;
 
 namespace FranchiseScore.Data.EfCore.Repositories
 {
-    public class TitleRepository(FranchiseDbContext dbContext) : IBaseRepository<TitleDto>
+    public class TitleRepository(FranchiseDbContext dbContext) : ITitleRepository
     {
         private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
 
@@ -36,10 +36,22 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 return result;
             }
 
+            var studiosId = item.Studios?.Select(s => s.Id).ToList() ?? [];
+
             var entity = new Tables.Title()
             {
                 Name = item.Name,
+                Url = item.Url,
+                JapaneseName = item.JapaneseName,
+                EnglishName = item.EnglishName,
                 Score = item.Score,
+                ScoredUsersCount = item.ScoredUsersCount,
+                Type = item.Type,
+                Episodes = item.Episodes,
+                StartDate = item.StartDate,
+                EndDate = item.EndDate,
+                SourceId = item.Source?.Id,
+                FranchiseId = item.Franchise?.Id,
             };
 
             await _dbContext.Titles.AddAsync(entity, cancellationToken);
@@ -54,8 +66,81 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw;
             }
 
-            return new TitleDto { Id = entity.TitleId, Name = entity.Name };
+            if (item.Studios is not null)
+            {
+                await _dbContext.TitleStudios.AddRangeAsync(
+                        item.Studios.Select(x => new Tables.TitleStudio()
+                        {
+                            TitleId = entity.TitleId,
+                            StudioId = x.Id
+                        }), cancellationToken);
+            }
+
+            if (item.Genres is not null)
+            {
+                await _dbContext.TitleGenres.AddRangeAsync(
+                        item.Genres.Select(x => new Tables.TitleGenre()
+                        {
+                            TitleId = entity.TitleId,
+                            GenreId = x.Id
+                        }), cancellationToken);
+            }
+
+            if (item.Themes is not null)
+            {
+                await _dbContext.TitleThemes.AddRangeAsync(
+                        item.Themes.Select(x => new Tables.TitleTheme()
+                        {
+                            TitleId = entity.TitleId,
+                            ThemeId = x.Id
+                        }), cancellationToken);
+            }
+
+            if (item.Demographics is not null)
+            {
+                await _dbContext.TitleDemographics.AddRangeAsync(
+                        item.Demographics.Select(x => new Tables.TitleDemographic()
+                        {
+                            TitleId = entity.TitleId,
+                            DemographicId = x.Id
+                        }), cancellationToken);
+            }
+
+            try
+            {
+                await _dbContext.SaveChangesAsync(true, cancellationToken);
+            }
+            catch (DbUpdateException ex)
+            {
+                Debug.WriteLine(ex);
+                throw;
+            }
+
+            return new TitleDto
+            {
+                Id = entity.TitleId,
+                Name = item.Name,
+                Url = item.Url,
+                JapaneseName = item.JapaneseName,
+                EnglishName = item.EnglishName,
+                Score = item.Score,
+                ScoredUsersCount = item.ScoredUsersCount,
+                Type = item.Type,
+                Episodes = item.Episodes,
+                StartDate = item.StartDate,
+                EndDate = item.EndDate,
+                Studios = item.Studios,
+                Genres = item.Genres,
+                Themes = item.Themes,
+                Demographics = item.Demographics,
+                Source = item.Source,
+                Franchise = item.Franchise,
+            };
         }
+
+
+        public async Task<bool> IsUrlExistsAsync(string url, CancellationToken cancellationToken = default)
+            => await _dbContext.Titles.AnyAsync(x => x.Url == url, cancellationToken);
 
         public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
@@ -73,7 +158,20 @@ namespace FranchiseScore.Data.EfCore.Repositories
         public async Task<IEnumerable<TitleDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await _dbContext.Titles.AsNoTracking()
-                .Select(x => new TitleDto { Id = x.TitleId, Name = x.Name })
+                .Select(x => new TitleDto
+                {
+                    Id = x.TitleId,
+                    Name = x.Name,
+                    Url = x.Url,
+                    JapaneseName = x.JapaneseName,
+                    EnglishName = x.EnglishName,
+                    Score = x.Score,
+                    ScoredUsersCount = x.ScoredUsersCount,
+                    Type = x.Type,
+                    Episodes = x.Episodes,
+                    StartDate = x.StartDate,
+                    EndDate = x.EndDate,
+                })
                 .ToListAsync(cancellationToken);
         }
 
@@ -82,7 +180,20 @@ namespace FranchiseScore.Data.EfCore.Repositories
             var entity = await _dbContext.Titles
                 .AsNoTracking().FirstOrDefaultAsync(x => x.TitleId == id, cancellationToken);
 
-            return entity is null ? null : new TitleDto { Id = entity.TitleId, Name = entity.Name };
+            return entity is null ? null : new TitleDto
+            {
+                Id = entity.TitleId,
+                Name = entity.Name,
+                Url = entity.Url,
+                JapaneseName = entity.JapaneseName,
+                EnglishName = entity.EnglishName,
+                Score = entity.Score,
+                ScoredUsersCount = entity.ScoredUsersCount,
+                Type = entity.Type,
+                Episodes = entity.Episodes,
+                StartDate = entity.StartDate,
+                EndDate = entity.EndDate,
+            };
         }
 
         public async Task<TitleDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -90,7 +201,20 @@ namespace FranchiseScore.Data.EfCore.Repositories
             var entity = await _dbContext.Titles
                 .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
-            return entity is null ? null : new TitleDto { Id = entity.TitleId, Name = entity.Name };
+            return entity is null ? null : new TitleDto
+            {
+                Id = entity.TitleId,
+                Name = entity.Name,
+                Url = entity.Url,
+                JapaneseName = entity.JapaneseName,
+                EnglishName = entity.EnglishName,
+                Score = entity.Score,
+                ScoredUsersCount = entity.ScoredUsersCount,
+                Type = entity.Type,
+                Episodes = entity.Episodes,
+                StartDate = entity.StartDate,
+                EndDate = entity.EndDate,
+            };
         }
     }
 }

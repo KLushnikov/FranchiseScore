@@ -28,7 +28,7 @@ namespace FranchiseScore.Data.EfCore.DI
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, SourceRepository>("source");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, StudioRepository>("studio");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, ThemeRepository>("theme");
-            services.AddKeyedScoped<IBaseRepository<TitleDto>, TitleRepository>("title");
+            services.AddScoped<ITitleRepository, TitleRepository>();
 
             // Services
             services.AddScoped<IServiceActivator, ServiceActivator>();

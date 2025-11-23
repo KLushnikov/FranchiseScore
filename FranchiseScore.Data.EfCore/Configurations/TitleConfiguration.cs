@@ -18,6 +18,9 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .IsRequired()
                 .HasMaxLength(250);
 
+            builder.Property(e => e.Url)
+                .IsRequired();
+
             builder.Property(e => e.JapaneseName)
                 .IsRequired()
                 .HasMaxLength(150);
