@@ -3,10 +3,11 @@
     public enum TitleTypeEnum
     {
         TV,
-        Movies,
+        TV_Special,
+        Movie,
         OVA,
         ONA,
-        Specials,
+        Special,
         Music,
     }
 }
