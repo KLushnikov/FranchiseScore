@@ -7,7 +7,7 @@ namespace FranchiseScore.Data.EfCore.Tables
         public int TitleId { get; set; }
         public string Name { get; set; } = null!;
         public string Url { get; set; } = null!;
-        public string? JapaneseName { get; set; }
+        public string? OriginalName { get; set; }
         public string? EnglishName { get; set; }
 
         public decimal Score { get; set; }

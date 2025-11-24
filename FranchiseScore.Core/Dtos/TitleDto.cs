@@ -7,7 +7,7 @@ namespace FranchiseScore.Core.Dtos
         public int Id { get; init; }
         public required string Name { get; init; }
         public required string Url { get; init; } 
-        public string? JapaneseName { get; set; }
+        public string? OriginalName { get; set; }
         public string? EnglishName { get; set; }
         public decimal Score { get; set; }
         public int ScoredUsersCount { get; set; }
