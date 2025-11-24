@@ -22,11 +22,11 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .IsRequired();
 
             builder.Property(e => e.JapaneseName)
-                .IsRequired()
+                .IsRequired(false)
                 .HasMaxLength(150);
 
             builder.Property(e => e.EnglishName)
-                .IsRequired()
+                .IsRequired(false)
                 .HasMaxLength(250);
 
             builder.Property(e => e.Score)
@@ -37,7 +37,7 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .HasAnnotation("MinValue", 0);
 
             builder.Property(e => e.StartDate)
-                .IsRequired();
+                .IsRequired(false);
 
             builder.Property(e => e.EndDate)
                 .IsRequired(false);

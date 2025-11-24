@@ -15,7 +15,7 @@ namespace FranchiseScore.Data.EfCore.Tables
 
         public TitleTypeEnum Type { get; set; }
         public int Episodes { get; set; }
-        public DateTime StartDate { get; set; }
+        public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 
         public ICollection<TitleStudio> TitleStudios { get; set; } = [];

@@ -138,7 +138,6 @@ namespace FranchiseScore.Data.EfCore.Repositories
             };
         }
 
-
         public async Task<bool> IsUrlExistsAsync(string url, CancellationToken cancellationToken = default)
             => await _dbContext.Titles.AnyAsync(x => x.Url == url, cancellationToken);
 
@@ -171,8 +170,7 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Episodes = x.Episodes,
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
-                })
-                .ToListAsync(cancellationToken);
+                }).ToListAsync(cancellationToken);
         }
 
         public async Task<TitleDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)

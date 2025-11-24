@@ -13,7 +13,7 @@ namespace FranchiseScore.Core.Dtos
         public int ScoredUsersCount { get; set; }
         public TitleTypeEnum Type { get; set; }
         public int Episodes { get; set; }
-        public DateTime StartDate { get; set; }
+        public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public IReadOnlyList<IdNameDto>? Studios { get; set; }
         public IReadOnlyList<IdNameDto>? Genres { get; set; }
