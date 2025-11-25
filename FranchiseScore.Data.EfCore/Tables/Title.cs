@@ -1,4 +1,5 @@
 ﻿using FranchiseScore.Core.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace FranchiseScore.Data.EfCore.Tables
 {
@@ -14,6 +15,8 @@ namespace FranchiseScore.Data.EfCore.Tables
         public int ScoredUsersCount { get; set; }
 
         public TitleTypeEnum Type { get; set; }
+
+        [Range(0, int.MaxValue)]
         public int Episodes { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }

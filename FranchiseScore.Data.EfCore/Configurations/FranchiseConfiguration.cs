@@ -22,8 +22,9 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .IsUnique();
 
             builder.Property(e => e.Score)
-                .HasPrecision(4, 2)
-                .HasAnnotation("Range", value);
+                .HasConversion(v => (int)(v * 100),
+                                v => v / 100m)
+                .HasColumnType("INTEGER");
         }
     }
 }

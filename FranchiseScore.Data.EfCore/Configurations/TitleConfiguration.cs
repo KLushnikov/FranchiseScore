@@ -30,11 +30,11 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .HasMaxLength(250);
 
             builder.Property(e => e.Score)
-                .HasPrecision(4, 2)
-                .HasAnnotation("Range", value);
+                .HasConversion(v => (int)(v * 100), 
+                                v => v / 100m)
+                .HasColumnType("INTEGER");
 
-            builder.Property(e => e.Episodes)
-                .HasAnnotation("MinValue", 0);
+            builder.Property(e => e.Episodes);
 
             builder.Property(e => e.StartDate)
                 .IsRequired(false);
