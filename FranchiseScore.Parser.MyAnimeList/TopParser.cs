@@ -83,7 +83,8 @@ namespace FranchiseScore.Parser.MyAnimeList
                     FranchiseDto franchiseDto = new()
                     {
                         Name = titles.OrderBy(x => x.StartDate).First().Name,
-                        Score = titles.Sum(x => x.Score) / titles.Count,
+                        Score = titles.Sum(x => x.Score * Convert.ToDecimal(Math.Log(x.ScoredUsersCount + 1)))
+                                    / titles.Sum(x => Convert.ToDecimal(Math.Log(x.ScoredUsersCount + 1))),
                         Titles = titles
                     };
 
@@ -131,8 +132,6 @@ namespace FranchiseScore.Parser.MyAnimeList
             var englishNode = docHtml.DocumentNode.SelectSingleNode(".//p[contains(@class,'title-english')]");
             var scoredUsersCountNode = docHtml.DocumentNode.SelectSingleNode(".//span[contains(@itemprop,'ratingCount')]");
 
-            var nodes = docHtml.DocumentNode.SelectNodes(".//div[@class='spaceit_pad']");
-
             TitleDto title = new()
             {
                 Name = nameNode.InnerText,
@@ -142,61 +141,57 @@ namespace FranchiseScore.Parser.MyAnimeList
                 ScoredUsersCount = Convert.ToInt32(scoredUsersCountNode.InnerText),
             };
 
-            var StatusNode = nodes.First(x => x.InnerText.Contains("Status:"));
-            if (StatusNode.InnerText.Contains("Currently Airing"))
+            title.OriginalName = GetNodeValueByKey(docHtml, "Japanese");
+            title.Type = Enum.Parse<TitleTypeEnum>(GetNodeValueByKey(docHtml, "Type")!.Replace(' ', '_'));
+
+            if (int.TryParse(GetNodeValueByKey(docHtml, "Episodes"), out int episodes))
             {
-                return;
+                title.Episodes = episodes;
             }
 
-            var japanesNode = nodes.FirstOrDefault(x => x.InnerText.Contains("Japanese:"));
-            title.JapaneseName = japanesNode?.InnerText.Split(':')[1].Trim();
-
-            var typeNode = nodes.First(x => x.InnerText.Contains("Type:"));
-            title.Type = Enum.Parse<TitleTypeEnum>(typeNode.InnerText.Split(':')[1].Trim().Replace(' ', '_'));
-
-            var episodesNode = nodes.First(x => x.InnerText.Contains("Episodes:"));
-            title.Episodes = Convert.ToInt32(episodesNode.InnerText.Split(':')[1].Trim());
-
-            var airedNode = nodes.First(x => x.InnerText.Contains("Aired:"));
-            var aired = airedNode.InnerText.Split(':')[1].Split("to");
-
+            var aired = GetNodeValueByKey(docHtml, "Aired")!.Split("to");
             string[] formats = { "yyyy", "MMM d, yyyy", "MMM dd, yyyy", "MMM yyyy" };
             if (DateTime.TryParseExact(aired[0].Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
             {
                 title.StartDate = date;
-            }
-            else
-            {
-                throw new FormatException($"Could not parse start date from aired string: '{aired[0].Trim()}'");
-            }
 
-            if (aired.Length == 2)
-            {
-                if (DateTime.TryParseExact(aired[1].Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date2))
+                if (aired.Length == 2)
                 {
-                    title.EndDate = date2;
-                }
-                else
-                {
-                    throw new FormatException($"Could not parse end date from aired string: '{aired[1].Trim()}'");
+                    if (DateTime.TryParseExact(aired[1].Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date2))
+                    {
+                        title.EndDate = date2;
+                    }
                 }
             }
 
-            title.Studios = await ParseIdNameItemsAsync(nodes, _studioRepository, ["Studios:", "Studio:"], ct);
-            title.Genres = await ParseIdNameItemsAsync(nodes, _genreRepository, ["Genres:", "Genre:"], ct);
-            title.Themes = await ParseIdNameItemsAsync(nodes, _themeRepository, ["Themes:", "Theme:"], ct);
-            title.Demographics = await ParseIdNameItemsAsync(nodes, _demographicRepository, ["Demographic:"], ct);
+            title.Studios = await ParseIdNameItemsAsync(docHtml, _studioRepository, "Studio", ct);
+            title.Genres = await ParseIdNameItemsAsync(docHtml, _genreRepository, "Genre", ct);
+            title.Themes = await ParseIdNameItemsAsync(docHtml, _themeRepository, "Theme", ct);
+            title.Demographics = await ParseIdNameItemsAsync(docHtml, _demographicRepository, "Demographic", ct);
 
-            var sourceNode = nodes.First(x => x.InnerText.Contains("Source:"));
-            var source = sourceNode.InnerText.Split(":")[1].Trim();
+            var source = GetNodeValueByKey(docHtml, "Source")!;
             title.Source = await _sourceRepository.GetOrCreateAsync(new IdNameDto() { Name = source }, ct);
+
+            var fullStoryNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Full Story:')]]");
+            if (fullStoryNodes is not null)
+            {
+                await _titleRepository.GetOrCreateAsync(title, ct);
+                return;
+            }
+
+            var parentStoryNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Parent Story:')]]");
+            var sequelsNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and (contains(., 'Prequel') or contains(., 'Sequel'))]/following-sibling::div[contains(@class, 'title')]/a");
+            if (parentStoryNodes is not null && sequelsNodes is null)
+            {
+                await _titleRepository.GetOrCreateAsync(title, ct);
+                return;
+            }
 
             titles.Add(title);
 
-            var sequelNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and contains(text(), 'Sequel')]/following-sibling::div[contains(@class, 'title')]/a");
-            if (sequelNodes is not null)
+            if (sequelsNodes is not null)
             {
-                foreach (var sequelNode in sequelNodes)
+                foreach (var sequelNode in sequelsNodes)
                 {
                     try
                     {
@@ -210,54 +205,28 @@ namespace FranchiseScore.Parser.MyAnimeList
                     }
                 }
             }
-
-            var prequelNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and contains(text(), 'Prequel')]/following-sibling::div[contains(@class, 'title')]/a");
-            if (prequelNodes is not null)
-            {
-                foreach (var prequelNode in prequelNodes)
-                {
-                    try
-                    {
-                        var prequelUrl = prequelNode.GetAttributeValue("href", "");
-                        await ParsingTitleAsync(prequelUrl, titles, httpClient, ct);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"Error sequel: {ex}");
-                        continue;
-                    }
-                }
-            }
         }
 
-        private static async Task<List<IdNameDto>> ParseIdNameItemsAsync(HtmlNodeCollection? nodes,
+        private static string? GetNodeValueByKey(HtmlDocument docHtml, string key)
+        {
+            var episodesNode = docHtml.DocumentNode.SelectSingleNode($"//div[span[contains(., '{key}')]]/a/text() |  //div[span[contains(., '{key}')]]/text()[normalize-space()]");
+            return episodesNode?.InnerText.Trim();
+        }
+
+        private static async Task<List<IdNameDto>> ParseIdNameItemsAsync(HtmlDocument docHtml,
                                                                          IBaseRepository<IdNameDto> repository,
-                                                                         string[] searchFilters,
+                                                                         string key,
                                                                          CancellationToken ct)
         {
-            if (nodes is null || searchFilters is null || searchFilters.Length == 0)
-            {
-                return [];
-            }
-
             ArgumentNullException.ThrowIfNull(repository);
 
-            var foundNode = nodes?.FirstOrDefault(
-                x => searchFilters.Any(
-                    key => x.InnerText.Contains(key, StringComparison.OrdinalIgnoreCase)));
-
-            if (foundNode is null)
+            var episodesNode = docHtml.DocumentNode.SelectNodes($"//div[span[contains(text(), '{key}')]]/a/text()");
+            if (episodesNode is null)
             {
                 return [];
             }
 
-            var linkNodes = foundNode.SelectNodes(".//a");
-            if (linkNodes is null)
-            {
-                return [];
-            }
-
-            var names = linkNodes.Select(x => x.InnerText.Trim())
+            var names = episodesNode.Select(x => x.InnerText.Trim())
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
