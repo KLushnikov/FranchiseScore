@@ -53,7 +53,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw;
             }
 
-            return new IdNameDto { Id = entity.GenreId, Name = entity.Name };
+            return new IdNameDto
+            {
+                Id = entity.GenreId,
+                Name = item.Name
+            };
         }
 
         public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -78,10 +82,35 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Genres
-                .AsNoTracking().FirstOrDefaultAsync(x => x.GenreId == id, cancellationToken);
+            var entity = await _dbContext.Genres.AsNoTracking().Where(x => x.GenreId == id)
+                .Select(x => new IdNameDto
+                {
+                    Id = x.GenreId,
+                    Name = x.Name
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            return entity is null ? null : new IdNameDto { Id = entity.GenreId, Name = entity.Name };
+            return entity;
+        }
+
+        public async Task<IEnumerable<IdNameDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+        {
+            var idList = ids.Distinct().ToList();
+            if (idList.Count == 0)
+            {
+                return [];
+            }
+
+            var entities = await _dbContext.Genres.AsNoTracking()
+                .Where(x => ids.Contains(x.GenreId))
+                .Select(x => new IdNameDto
+                {
+                    Id = x.GenreId,
+                    Name = x.Name
+                })
+                .ToListAsync(cancellationToken);
+
+            return entities;
         }
 
         public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -90,6 +119,45 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
             return entity is null ? null : new IdNameDto { Id = entity.GenreId, Name = entity.Name };
+        }
+
+        public async Task UpdateAsync(IdNameDto item, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            var genre = await _dbContext.Genres.FirstOrDefaultAsync(x => x.GenreId == item.Id, cancellationToken)
+                  ?? throw new KeyNotFoundException($"Entity with Id {item.Id} not found.");
+
+            genre.Name = item.Name;
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+        }
+
+        public async Task UpdateRangeAsync(IEnumerable<IdNameDto> items, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            var itemDictionary = items.GroupBy(x => x.Id).ToDictionary(x => x.Key, y => y.Last());
+
+            var ids = itemDictionary.Keys.ToList();
+
+            var genres = await _dbContext.Genres
+                .Where(x => ids.Contains(x.GenreId))
+                .ToListAsync(cancellationToken);
+
+            var foundIds = new HashSet<int>(genres.Select(d => d.GenreId));
+
+            var missing = ids.Except(foundIds).ToList();
+            if (missing.Count > 0)
+            {
+                throw new KeyNotFoundException($"Entities with ids [{string.Join(", ", missing)}] not found.");
+            }
+
+            foreach (var genre in genres)
+            {
+                genre.Name = itemDictionary[genre.GenreId].Name;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }

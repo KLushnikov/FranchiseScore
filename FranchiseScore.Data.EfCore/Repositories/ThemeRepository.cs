@@ -53,7 +53,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw;
             }
 
-            return new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+            return new IdNameDto
+            {
+                Id = entity.ThemeId,
+                Name = entity.Name
+            };
         }
 
         public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -72,16 +76,45 @@ namespace FranchiseScore.Data.EfCore.Repositories
         public async Task<IEnumerable<IdNameDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await _dbContext.Themes.AsNoTracking()
-                .Select(x => new IdNameDto { Id = x.ThemeId, Name = x.Name })
+                .Select(x => new IdNameDto
+                {
+                    Id = x.ThemeId,
+                    Name = x.Name
+                })
                 .ToListAsync(cancellationToken);
         }
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Themes
-                .AsNoTracking().FirstOrDefaultAsync(x => x.ThemeId == id, cancellationToken);
+            var entity = await _dbContext.Themes.AsNoTracking().Where(x => x.ThemeId == id)
+                .Select(x => new IdNameDto
+                {
+                    Id = x.ThemeId,
+                    Name = x.Name
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            return entity is null ? null : new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+            return entity;
+        }
+
+        public async Task<IEnumerable<IdNameDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+        {
+            var idList = ids.Distinct().ToList();
+            if (idList.Count == 0)
+            {
+                return [];
+            }
+
+            var entities = await _dbContext.Themes.AsNoTracking()
+                .Where(x => ids.Contains(x.ThemeId))
+                .Select(x => new IdNameDto
+                {
+                    Id = x.ThemeId,
+                    Name = x.Name
+                })
+                .ToListAsync(cancellationToken);
+
+            return entities;
         }
 
         public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -90,6 +123,45 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
             return entity is null ? null : new IdNameDto { Id = entity.ThemeId, Name = entity.Name };
+        }
+
+        public async Task UpdateAsync(IdNameDto item, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            var theme = await _dbContext.Themes.FirstOrDefaultAsync(x => x.ThemeId == item.Id, cancellationToken)
+                  ?? throw new KeyNotFoundException($"Entity with Id {item.Id} not found.");
+
+            theme.Name = item.Name;
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+        }
+
+        public async Task UpdateRangeAsync(IEnumerable<IdNameDto> items, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            var itemDictionary = items.GroupBy(x => x.Id).ToDictionary(x => x.Key, y => y.Last());
+
+            var ids = itemDictionary.Keys.ToList();
+
+            var themes = await _dbContext.Themes
+                .Where(x => ids.Contains(x.ThemeId))
+                .ToListAsync(cancellationToken);
+
+            var foundIds = new HashSet<int>(themes.Select(d => d.ThemeId));
+
+            var missing = ids.Except(foundIds).ToList();
+            if (missing.Count > 0)
+            {
+                throw new KeyNotFoundException($"Entities with ids [{string.Join(", ", missing)}] not found.");
+            }
+
+            foreach (var theme in themes)
+            {
+                theme.Name = itemDictionary[theme.ThemeId].Name;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
     }

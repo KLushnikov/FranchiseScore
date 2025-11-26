@@ -78,10 +78,27 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Sources
-                .AsNoTracking().FirstOrDefaultAsync(x => x.SourceId == id, cancellationToken);
+            var entity = await _dbContext.Sources.AsNoTracking().Where(x => x.SourceId == id)
+                .Select(x => new IdNameDto { Id = x.SourceId, Name = x.Name })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            return entity is null ? null : new IdNameDto { Id = entity.SourceId, Name = entity.Name };
+            return entity;
+        }
+
+        public async Task<IEnumerable<IdNameDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+        {
+            var idList = ids.Distinct().ToList();
+            if (idList.Count == 0)
+            {
+                return [];
+            }
+
+            var entities = await _dbContext.Sources.AsNoTracking()
+                .Where(x => ids.Contains(x.SourceId))
+                .Select(x => new IdNameDto { Id = x.SourceId, Name = x.Name })
+                .ToListAsync(cancellationToken);
+
+            return entities;
         }
 
         public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -90,6 +107,45 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
             return entity is null ? null : new IdNameDto { Id = entity.SourceId, Name = entity.Name };
+        }
+
+        public async Task UpdateAsync(IdNameDto item, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            var source = await _dbContext.Sources.FirstOrDefaultAsync(x => x.SourceId == item.Id, cancellationToken)
+                  ?? throw new KeyNotFoundException($"Entity with Id {item.Id} not found.");
+
+            source.Name = item.Name;
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+        }
+
+        public async Task UpdateRangeAsync(IEnumerable<IdNameDto> items, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            var itemDictionary = items.GroupBy(x => x.Id).ToDictionary(x => x.Key, y => y.Last());
+
+            var ids = itemDictionary.Keys.ToList();
+
+            var sources = await _dbContext.Sources
+                .Where(x => ids.Contains(x.SourceId))
+                .ToListAsync(cancellationToken);
+
+            var foundIds = new HashSet<int>(sources.Select(d => d.SourceId));
+
+            var missing = ids.Except(foundIds).ToList();
+            if (missing.Count > 0)
+            {
+                throw new KeyNotFoundException($"Entities with ids [{string.Join(", ", missing)}] not found.");
+            }
+
+            foreach (var source in sources)
+            {
+                source.Name = itemDictionary[source.SourceId].Name;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }

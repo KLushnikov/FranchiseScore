@@ -53,7 +53,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw;
             }
 
-            return new IdNameDto { Id = entity.DemographicId, Name = entity.Name };
+            return new IdNameDto
+            {
+                Id = entity.DemographicId,
+                Name = item.Name
+            };
         }
 
         public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -78,10 +82,27 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Demographics
-                .AsNoTracking().FirstOrDefaultAsync(x => x.DemographicId == id, cancellationToken);
+            var entity = await _dbContext.Demographics.AsNoTracking().Where(x => x.DemographicId == id)
+                .Select(x => new IdNameDto { Id = x.DemographicId, Name = x.Name })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            return entity is null ? null : new IdNameDto { Id = entity.DemographicId, Name = entity.Name };
+            return entity;
+        }
+
+        public async Task<IEnumerable<IdNameDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+        {
+            var idList = ids.Distinct().ToList();
+            if (idList.Count == 0)
+            {
+                return [];
+            }
+
+            var entities = await _dbContext.Demographics.AsNoTracking()
+                .Where(x => ids.Contains(x.DemographicId))
+                .Select(x => new IdNameDto { Id = x.DemographicId, Name = x.Name })
+                .ToListAsync(cancellationToken);
+
+            return entities;
         }
 
         public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -90,6 +111,44 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
             return entity is null ? null : new IdNameDto { Id = entity.DemographicId, Name = entity.Name };
+        }
+
+        public async Task UpdateAsync(IdNameDto item, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            var demographic = await _dbContext.Demographics.FirstOrDefaultAsync(x => x.DemographicId == item.Id, cancellationToken)
+                  ?? throw new KeyNotFoundException($"Entity with Id {item.Id} not found.");
+
+            demographic.Name = item.Name;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+        }
+
+        public async Task UpdateRangeAsync(IEnumerable<IdNameDto> items, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            var itemDictionary = items.GroupBy(x => x.Id).ToDictionary(x => x.Key, y => y.Last().Name);
+
+            var ids = itemDictionary.Keys.ToList();
+
+            var demographics = await _dbContext.Demographics
+                .Where(x => ids.Contains(x.DemographicId))
+                .ToListAsync(cancellationToken);
+
+            var foundIds = new HashSet<int>(demographics.Select(d => d.DemographicId));
+
+            var missing = ids.Except(foundIds).ToList();
+            if (missing.Count > 0)
+            {
+                throw new KeyNotFoundException($"Entities with ids [{string.Join(", ", missing)}] not found.");
+            }
+
+            foreach (var demographic in demographics)
+            {
+                demographic.Name = itemDictionary[demographic.DemographicId];
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }
