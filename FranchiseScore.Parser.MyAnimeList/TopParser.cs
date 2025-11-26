@@ -102,7 +102,7 @@ namespace FranchiseScore.Parser.MyAnimeList
             }
         }
 
-        private static async Task<string> GetHtmlStringByUrl(HttpClient httpClient, string url, CancellationToken ct)
+        private static async Task<string> GetHtmlStringByUrlAsync(HttpClient httpClient, string url, CancellationToken ct)
         {
             using var response = await httpClient.GetAsync(url, ct);
             response.EnsureSuccessStatusCode();
@@ -119,7 +119,7 @@ namespace FranchiseScore.Parser.MyAnimeList
 
             Debug.WriteLine(url);
 
-            var html = await GetHtmlStringByUrl(httpClient, url, ct);
+            var html = await GetHtmlStringByUrlAsync(httpClient, url, ct);
             var docHtml = new HtmlDocument();
             docHtml.LoadHtml(html);
 
@@ -184,7 +184,7 @@ namespace FranchiseScore.Parser.MyAnimeList
             var sequelsNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and (contains(., 'Prequel') or contains(., 'Sequel'))]/following-sibling::div[contains(@class, 'title')]/a");
 
             if (sequelsNodes is null && parentStoryNode is not null
-                && !await IsSpinOffFromParentStory(httpClient, url, parentStoryNode.GetAttributeValue("href", ""), ct))
+                && !await IsSpinOffFromParentStoryAsync(httpClient, url, parentStoryNode.GetAttributeValue("href", ""), ct))
             {
                 await _titleRepository.GetOrCreateAsync(title, ct);
                 return;
@@ -245,9 +245,9 @@ namespace FranchiseScore.Parser.MyAnimeList
             return results;
         }
 
-        private static async Task<bool> IsSpinOffFromParentStory(HttpClient httpClient, string url, string urlParentStory, CancellationToken ct)
+        private static async Task<bool> IsSpinOffFromParentStoryAsync(HttpClient httpClient, string url, string urlParentStory, CancellationToken ct)
         {
-            var html = await GetHtmlStringByUrl(httpClient, urlParentStory, ct);
+            var html = await GetHtmlStringByUrlAsync(httpClient, urlParentStory, ct);
             var docHtml = new HtmlDocument();
             docHtml.LoadHtml(html);
 
