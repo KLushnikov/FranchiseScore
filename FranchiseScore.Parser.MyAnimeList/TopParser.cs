@@ -73,7 +73,7 @@ namespace FranchiseScore.Parser.MyAnimeList
                     List<TitleDto> titles = [];
 
                     await ParsingTitleAsync(url, titles, httpClient, ct);
-                    await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                    await Task.Delay(TimeSpan.FromSeconds(new Random().Next(1, 5)), ct);
 
                     if (titles.Count == 0)
                     {
@@ -89,6 +89,7 @@ namespace FranchiseScore.Parser.MyAnimeList
                     };
 
                     var franchiseDb = await _franchiseRepository.GetOrCreateAsync(franchiseDto, ct);
+                    Debug.WriteLine($"\nFranchise create: {franchiseDb.Id} - {franchiseDb.Name}\n");
 
                     foreach (var title in titles)
                     {
@@ -97,8 +98,16 @@ namespace FranchiseScore.Parser.MyAnimeList
                     }
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                await Task.Delay(TimeSpan.FromSeconds(new Random().Next(1, 5)), ct);
             }
+        }
+
+        private static async Task<string> GetHtmlStringByUrl(HttpClient httpClient, string url, CancellationToken ct)
+        {
+            using var response = await httpClient.GetAsync(url, ct);
+            response.EnsureSuccessStatusCode();
+            var html = await response.Content.ReadAsStringAsync(ct);
+            return WebUtility.HtmlDecode(html);
         }
 
         private async Task ParsingTitleAsync(string url, ICollection<TitleDto> titles, HttpClient httpClient, CancellationToken ct)
@@ -110,15 +119,7 @@ namespace FranchiseScore.Parser.MyAnimeList
 
             Debug.WriteLine(url);
 
-            using var doc = await httpClient.GetAsync(url, ct);
-
-            if (!doc.IsSuccessStatusCode)
-            {
-                Debug.WriteLine($"Request title page failed: {(int)doc.StatusCode} {doc.ReasonPhrase}");
-                return;
-            }
-
-            var html = WebUtility.HtmlDecode(await doc.Content.ReadAsStringAsync(ct));
+            var html = await GetHtmlStringByUrl(httpClient, url, ct);
             var docHtml = new HtmlDocument();
             docHtml.LoadHtml(html);
 
@@ -179,9 +180,11 @@ namespace FranchiseScore.Parser.MyAnimeList
                 return;
             }
 
-            var parentStoryNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Parent Story:')]]");
+            var parentStoryNode = docHtml.DocumentNode.SelectSingleNode("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Parent Story:')]]//ul/li/a/@href");
             var sequelsNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and (contains(., 'Prequel') or contains(., 'Sequel'))]/following-sibling::div[contains(@class, 'title')]/a");
-            if (parentStoryNodes is not null && sequelsNodes is null)
+
+            if (sequelsNodes is null && parentStoryNode is not null
+                && !await IsSpinOffFromParentStory(httpClient, url, parentStoryNode.GetAttributeValue("href", ""), ct))
             {
                 await _titleRepository.GetOrCreateAsync(title, ct);
                 return;
@@ -240,6 +243,17 @@ namespace FranchiseScore.Parser.MyAnimeList
             }
 
             return results;
+        }
+
+        private static async Task<bool> IsSpinOffFromParentStory(HttpClient httpClient, string url, string urlParentStory, CancellationToken ct)
+        {
+            var html = await GetHtmlStringByUrl(httpClient, urlParentStory, ct);
+            var docHtml = new HtmlDocument();
+            docHtml.LoadHtml(html);
+
+            var spinOff = docHtml.DocumentNode.SelectSingleNode($"//table[@class='entries-table']//tr[td[contains(text(),'Spin-Off:')]]//ul[@class='entries']/li/a[@href='{url}']");
+
+            return spinOff is not null;
         }
     }
 }
