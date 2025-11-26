@@ -53,7 +53,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 throw;
             }
 
-            return new IdNameDto { Id = entity.SourceId, Name = entity.Name };
+            return new IdNameDto
+            {
+                Id = entity.SourceId,
+                Name = item.Name
+            };
         }
 
         public async Task<int> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -72,14 +76,22 @@ namespace FranchiseScore.Data.EfCore.Repositories
         public async Task<IEnumerable<IdNameDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await _dbContext.Sources.AsNoTracking()
-                .Select(x => new IdNameDto { Id = x.SourceId, Name = x.Name })
+                .Select(x => new IdNameDto
+                {
+                    Id = x.SourceId,
+                    Name = x.Name
+                })
                 .ToListAsync(cancellationToken);
         }
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var entity = await _dbContext.Sources.AsNoTracking().Where(x => x.SourceId == id)
-                .Select(x => new IdNameDto { Id = x.SourceId, Name = x.Name })
+                .Select(x => new IdNameDto
+                {
+                    Id = x.SourceId,
+                    Name = x.Name
+                })
                 .FirstOrDefaultAsync(cancellationToken);
 
             return entity;
@@ -95,7 +107,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
             var entities = await _dbContext.Sources.AsNoTracking()
                 .Where(x => ids.Contains(x.SourceId))
-                .Select(x => new IdNameDto { Id = x.SourceId, Name = x.Name })
+                .Select(x => new IdNameDto
+                {
+                    Id = x.SourceId,
+                    Name = x.Name
+                })
                 .ToListAsync(cancellationToken);
 
             return entities;
