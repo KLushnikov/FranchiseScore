@@ -30,7 +30,7 @@ namespace FranchiseScore.Data.EfCore.Configurations
                 .HasMaxLength(250);
 
             builder.Property(e => e.Score)
-                .HasConversion(v => (int)(v * 100), 
+                .HasConversion(v => (int)(v * 100),
                                 v => v / 100m)
                 .HasColumnType("INTEGER");
 

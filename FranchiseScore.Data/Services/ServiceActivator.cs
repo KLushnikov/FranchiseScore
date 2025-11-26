@@ -7,7 +7,7 @@ namespace FranchiseScore.Data.Services.DI
     {
         private readonly IServiceProvider _serviceProvider = serviceProvider;
 
-        public T Create<T>(params object[] args) 
+        public T Create<T>(params object[] args)
             => ActivatorUtilities.CreateInstance<T>(_serviceProvider, args);
     }
 }

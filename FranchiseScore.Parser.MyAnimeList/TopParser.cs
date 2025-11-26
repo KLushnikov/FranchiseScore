@@ -20,13 +20,13 @@ namespace FranchiseScore.Parser.MyAnimeList
     {
         private int _limit = 0;
         private readonly string _url = "https://myanimelist.net/topanime.php?limit=";
-        private readonly IBaseRepository<IdNameDto> _demographicRepository = demographicRepository;
-        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository;
-        private readonly IBaseRepository<IdNameDto> _genreRepository = genreRepository;
-        private readonly IBaseRepository<IdNameDto> _sourceRepository = sourceRepository;
-        private readonly IBaseRepository<IdNameDto> _studioRepository = studioRepository;
-        private readonly IBaseRepository<IdNameDto> _themeRepository = themeRepository;
-        private readonly ITitleRepository _titleRepository = titleRepository;
+        private readonly IBaseRepository<IdNameDto> _demographicRepository = demographicRepository ?? throw new ArgumentNullException(nameof(demographicRepository));
+        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository ?? throw new ArgumentNullException(nameof(franchiseRepository));
+        private readonly IBaseRepository<IdNameDto> _genreRepository = genreRepository ?? throw new ArgumentNullException(nameof(genreRepository));
+        private readonly IBaseRepository<IdNameDto> _sourceRepository = sourceRepository ?? throw new ArgumentNullException(nameof(sourceRepository));
+        private readonly IBaseRepository<IdNameDto> _studioRepository = studioRepository ?? throw new ArgumentNullException(nameof(studioRepository));
+        private readonly IBaseRepository<IdNameDto> _themeRepository = themeRepository ?? throw new ArgumentNullException(nameof(themeRepository));
+        private readonly ITitleRepository _titleRepository = titleRepository ?? throw new ArgumentNullException(nameof(titleRepository));
 
         public async Task StartAsync(CancellationToken ct = default)
         {
