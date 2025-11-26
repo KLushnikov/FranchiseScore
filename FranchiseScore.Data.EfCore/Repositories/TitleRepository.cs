@@ -138,6 +138,22 @@ namespace FranchiseScore.Data.EfCore.Repositories
             };
         }
 
+        public async Task<decimal> GetGlobalAverageRatingAsync(CancellationToken cancellationToken = default)
+            => (await _dbContext.Titles.SumAsync(x => x.Score * x.ScoredUsersCount, cancellationToken))
+                / (await _dbContext.Titles.SumAsync(x => x.ScoredUsersCount, cancellationToken));
+
+        public async Task<int> GetMedianScoredUsersAsync(CancellationToken cancellationToken = default)
+        {
+            var count = await _dbContext.Titles.CountAsync(cancellationToken);
+
+            if (count == 0)
+            {
+                return 0;
+            }
+
+            return await _dbContext.Titles.Select(x => x.ScoredUsersCount).OrderBy(x => x).Skip(count / 2).FirstAsync(cancellationToken);
+        }
+
         public async Task<bool> IsUrlExistsAsync(string url, CancellationToken cancellationToken = default)
             => await _dbContext.Titles.AnyAsync(x => x.Url == url, cancellationToken);
 
@@ -213,6 +229,26 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 StartDate = entity.StartDate,
                 EndDate = entity.EndDate,
             };
+        }
+
+        public async Task<List<TitleDto>> GetTitleDtosByFranchiseIdAsync(int franchiseId, CancellationToken cancellationToken = default)
+        {
+            return await _dbContext.Titles
+                .AsNoTracking().Where(x => x.FranchiseId == franchiseId)
+                .Select(x => new TitleDto
+                {
+                    Id = x.TitleId,
+                    Name = x.Name,
+                    Url = x.Url,
+                    OriginalName = x.OriginalName,
+                    EnglishName = x.EnglishName,
+                    Score = x.Score,
+                    ScoredUsersCount = x.ScoredUsersCount,
+                    Type = x.Type,
+                    Episodes = x.Episodes,
+                    StartDate = x.StartDate,
+                    EndDate = x.EndDate,
+                }).ToListAsync(cancellationToken);
         }
     }
 }
