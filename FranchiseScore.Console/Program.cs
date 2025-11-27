@@ -1,7 +1,9 @@
 ﻿using FranchiseScore.Data.EfCore.Contexts;
 using FranchiseScore.Data.EfCore.DI;
 using FranchiseScore.Data.Interfaces.Factories;
+using FranchiseScore.Math;
 using FranchiseScore.Parser.MyAnimeList;
+using FranchiseScore.Parser.Shikimori;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
@@ -31,9 +33,14 @@ namespace FranchiseScore
                 var topParser = (serviceActivater?.Create<TopParser>())
                     ?? throw new Exception("Failed to create TopParser");
 
-                await topParser!.StartAsync(cts.Token);
+                var bayesianAdjustment = (serviceActivater?.Create<BayesianAdjustment>())
+                    ?? throw new Exception("Failed to create TopParser");
+
                 var shikimoriCollection = (serviceActivater?.Create<ShikimoriCollection>())
                     ?? throw new Exception("Failed to create TopParser");
+
+                //await topParser!.StartAsync(cts.Token);
+                await bayesianAdjustment.UpdateFranchiseScoreBayesianAdjustment(cts.Token);
                 await shikimoriCollection.CreateJsonCollection(true, cts.Token);
                 Console.WriteLine("Parsing completed successfully");
             }
