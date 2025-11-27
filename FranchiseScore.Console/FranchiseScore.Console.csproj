@@ -12,6 +12,8 @@
 		<ProjectReference Include="..\FranchiseScore.Core\FranchiseScore.Core.csproj" />
 		<ProjectReference Include="..\FranchiseScore.Data.EfCore\FranchiseScore.Data.EfCore.csproj" />
 		<ProjectReference Include="..\FranchiseScore.Parser.MyAnimeList\FranchiseScore.Parser.MyAnimeList.csproj" />
+		<ProjectReference Include="..\FranchiseScore.Parser.Shikimori\FranchiseScore.Parser.Shikimori.csproj" />
+		<ProjectReference Include="..\FranchiseScore.Parser\FranchiseScore.Parser.csproj" />
 	</ItemGroup>
 
 </Project>

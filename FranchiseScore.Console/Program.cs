@@ -32,6 +32,9 @@ namespace FranchiseScore
                     ?? throw new Exception("Failed to create TopParser");
 
                 await topParser!.StartAsync(cts.Token);
+                var shikimoriCollection = (serviceActivater?.Create<ShikimoriCollection>())
+                    ?? throw new Exception("Failed to create TopParser");
+                await shikimoriCollection.CreateJsonCollection(true, cts.Token);
                 Console.WriteLine("Parsing completed successfully");
             }
             catch (Exception ex)
