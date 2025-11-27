@@ -2,26 +2,13 @@
 using FranchiseScore.Data.EfCore.Contexts;
 using FranchiseScore.Data.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 
 namespace FranchiseScore.Data.EfCore.Repositories
 {
-    public class TitleRepository(FranchiseDbContext dbContext,
-        [FromKeyedServices("demographic")] IBaseRepository<IdNameDto> demographicRepository,
-        [FromKeyedServices("franchise")] IBaseRepository<FranchiseDto> franchiseRepository,
-        [FromKeyedServices("genre")] IBaseRepository<IdNameDto> genreRepository,
-        [FromKeyedServices("source")] IBaseRepository<IdNameDto> sourceRepository,
-        [FromKeyedServices("studio")] IBaseRepository<IdNameDto> studioRepository,
-        [FromKeyedServices("theme")] IBaseRepository<IdNameDto> themeRepository) : ITitleRepository
+    public class TitleRepository(FranchiseDbContext dbContext) : ITitleRepository
     {
         private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        private readonly IBaseRepository<IdNameDto> _demographicRepository = demographicRepository ?? throw new ArgumentNullException(nameof(demographicRepository));
-        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository ?? throw new ArgumentNullException(nameof(franchiseRepository));
-        private readonly IBaseRepository<IdNameDto> _genreRepository = genreRepository ?? throw new ArgumentNullException(nameof(genreRepository));
-        private readonly IBaseRepository<IdNameDto> _sourceRepository = sourceRepository ?? throw new ArgumentNullException(nameof(sourceRepository));
-        private readonly IBaseRepository<IdNameDto> _studioRepository = studioRepository ?? throw new ArgumentNullException(nameof(studioRepository));
-        private readonly IBaseRepository<IdNameDto> _themeRepository = themeRepository ?? throw new ArgumentNullException(nameof(themeRepository));
 
         public async Task<TitleDto> GetOrCreateAsync(TitleDto item, CancellationToken cancellationToken = default)
         {
@@ -152,8 +139,17 @@ namespace FranchiseScore.Data.EfCore.Repositories
         }
 
         public async Task<decimal> GetGlobalAverageRatingAsync(CancellationToken cancellationToken = default)
-            => (await _dbContext.Titles.SumAsync(x => x.Score * x.ScoredUsersCount, cancellationToken))
-                / (await _dbContext.Titles.SumAsync(x => x.ScoredUsersCount, cancellationToken));
+        {
+            var titles = await GetAllAsync(cancellationToken);
+
+            decimal totalScore = 0, totalUsers = 0;
+            foreach (var item in titles)
+            {
+                totalScore += item.Score * item.ScoredUsersCount;
+                totalUsers += item.ScoredUsersCount;
+            }
+            return totalScore / totalUsers;
+        }
 
         public async Task<int> GetMedianScoredUsersAsync(CancellationToken cancellationToken = default)
         {
@@ -199,18 +195,12 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Episodes = x.Episodes,
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
-                    //Studios
-                    //Genres
-                    //Themes
-                    //Demographics 
-                    //Source 
-                    //Franchise
                 }).ToListAsync(cancellationToken);
         }
 
         public async Task<TitleDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Titles.AsNoTracking().Where(x => x.TitleId == id)
+            return await _dbContext.Titles.AsNoTracking().Where(x => x.TitleId == id)
                 .Select(x => new TitleDto
                 {
                     Id = x.TitleId,
@@ -224,15 +214,7 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Episodes = x.Episodes,
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
-                    //Studios
-                    //Genres
-                    //Themes
-                    //Demographics 
-                    //Source 
-                    //Franchise
                 }).FirstOrDefaultAsync(cancellationToken);
-
-            return entity;
         }
 
         public async Task<IEnumerable<TitleDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
@@ -243,7 +225,7 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 return [];
             }
 
-            var entities = await _dbContext.Titles.AsNoTracking()
+            return await _dbContext.Titles.AsNoTracking()
                 .Where(x => ids.Contains(x.TitleId))
                 .Select(x => new TitleDto
                 {
@@ -258,48 +240,13 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Episodes = x.Episodes,
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
-                    //Studios
-                    //Genres
-                    //Themes
-                    //Demographics 
-                    //Source 
-                    //Franchise
                 }).ToListAsync(cancellationToken);
-
-            return entities;
         }
 
         public async Task<TitleDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Titles
-                .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
-
-            return entity is null ? null : new TitleDto
-            {
-                Id = entity.TitleId,
-                Name = entity.Name,
-                Url = entity.Url,
-                OriginalName = entity.OriginalName,
-                EnglishName = entity.EnglishName,
-                Score = entity.Score,
-                ScoredUsersCount = entity.ScoredUsersCount,
-                Type = entity.Type,
-                Episodes = entity.Episodes,
-                StartDate = entity.StartDate,
-                EndDate = entity.EndDate,
-                //Studios
-                //Genres
-                //Themes
-                //Demographics 
-                //Source 
-                //Franchise
-            };
-        }
-
-        public async Task<IEnumerable<TitleDto>> GetTitleDtosByFranchiseIdAsync(int franchiseId, CancellationToken cancellationToken = default)
-        {
             return await _dbContext.Titles
-                .AsNoTracking().Where(x => x.FranchiseId == franchiseId)
+                .AsNoTracking().Where(x => x.Name == name)
                 .Select(x => new TitleDto
                 {
                     Id = x.TitleId,
@@ -313,12 +260,27 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Episodes = x.Episodes,
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
-                    //Studios
-                    //Genres
-                    //Themes
-                    //Demographics 
-                    //Source 
-                    //Franchise
+                }).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public async Task<IEnumerable<TitleDto>> GetTitleDtosByFranchiseDtoAsync(FranchiseDto franchise, CancellationToken cancellationToken = default)
+        {
+            return await _dbContext.Titles
+                .AsNoTracking().Where(x => x.FranchiseId == franchise.Id)
+                .Select(x => new TitleDto
+                {
+                    Id = x.TitleId,
+                    Name = x.Name,
+                    Url = x.Url,
+                    OriginalName = x.OriginalName,
+                    EnglishName = x.EnglishName,
+                    Score = x.Score,
+                    ScoredUsersCount = x.ScoredUsersCount,
+                    Type = x.Type,
+                    Episodes = x.Episodes,
+                    StartDate = x.StartDate,
+                    EndDate = x.EndDate,
+                    Franchise = franchise,
                 }).ToListAsync(cancellationToken);
         }
 
@@ -338,12 +300,6 @@ namespace FranchiseScore.Data.EfCore.Repositories
             title.Episodes = item.Episodes;
             title.StartDate = item.StartDate;
             title.EndDate = item.EndDate;
-            //Studios
-            //Genres
-            //Themes
-            //Demographics 
-            //Source 
-            //Franchise
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -381,12 +337,6 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 title.Episodes = item.Episodes;
                 title.StartDate = item.StartDate;
                 title.EndDate = item.EndDate;
-                //Studios
-                //Genres
-                //Themes
-                //Demographics 
-                //Source 
-                //Franchise
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);

@@ -6,11 +6,9 @@ using System.Diagnostics;
 
 namespace FranchiseScore.Data.EfCore.Repositories
 {
-    public class FranchiseRepository(FranchiseDbContext dbContext,
-        ITitleRepository titleRepository) : IBaseRepository<FranchiseDto>
+    public class FranchiseRepository(FranchiseDbContext dbContext) : IBaseRepository<FranchiseDto>
     {
         private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        private readonly ITitleRepository _titleRepository = titleRepository ?? throw new ArgumentNullException(nameof(titleRepository));
 
         public async Task<FranchiseDto> GetOrCreateAsync(FranchiseDto item, CancellationToken cancellationToken = default)
         {
@@ -86,13 +84,11 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
             foreach (var franchise in franchises)
             {
-                var titles = await _titleRepository.GetTitleDtosByFranchiseIdAsync(franchise.FranchiseId, cancellationToken);
                 result.Add(new FranchiseDto
                 {
                     Id = franchise.FranchiseId,
                     Name = franchise.Name,
                     Score = franchise.Score,
-                    Titles = [.. titles]
                 });
             }
 
@@ -101,19 +97,15 @@ namespace FranchiseScore.Data.EfCore.Repositories
 
         public async Task<FranchiseDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Franchises.AsNoTracking().Where(x => x.FranchiseId == id)
-                .Select(x => new FranchiseDto { Id = x.FranchiseId, Name = x.Name, Score = x.Score })
+            return await _dbContext.Franchises.AsNoTracking().Where(x => x.FranchiseId == id)
+                .Select(x => new FranchiseDto
+                {
+                    Id = x.FranchiseId,
+                    Name = x.Name,
+                    Score = x.Score
+                })
                 .FirstOrDefaultAsync(cancellationToken);
 
-            if (entity is null)
-            {
-                return null;
-            }
-
-            var titles = await _titleRepository.GetTitleDtosByFranchiseIdAsync(id, cancellationToken) ?? [];
-            entity.Titles = [.. titles];
-
-            return entity;
         }
 
         public async Task<IEnumerable<FranchiseDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
@@ -124,26 +116,28 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 return [];
             }
 
-            var entities = await _dbContext.Franchises.AsNoTracking()
+            return await _dbContext.Franchises.AsNoTracking()
                 .Where(x => ids.Contains(x.FranchiseId))
-                .Select(x => new FranchiseDto { Id = x.FranchiseId, Name = x.Name, Score = x.Score })
+                .Select(x => new FranchiseDto
+                {
+                    Id = x.FranchiseId,
+                    Name = x.Name,
+                    Score = x.Score
+                })
                 .ToListAsync(cancellationToken);
-
-            foreach (var entity in entities)
-            {
-                var titles = await _titleRepository.GetTitleDtosByFranchiseIdAsync(entity.Id, cancellationToken) ?? [];
-                entity.Titles = [.. titles];
-            }
-
-            return entities;
         }
 
         public async Task<FranchiseDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Franchises
-                .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
-
-            return entity is null ? null : new FranchiseDto { Id = entity.FranchiseId, Name = entity.Name, Score = entity.Score };
+            return await _dbContext.Franchises
+                .AsNoTracking().Where(x => x.Name == name)
+                .Select(x => new FranchiseDto
+                {
+                    Id = x.FranchiseId,
+                    Name = x.Name,
+                    Score = x.Score
+                })
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task UpdateAsync(FranchiseDto item, CancellationToken cancellationToken = default)

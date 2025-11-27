@@ -76,21 +76,23 @@ namespace FranchiseScore.Data.EfCore.Repositories
         public async Task<IEnumerable<IdNameDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await _dbContext.Genres.AsNoTracking()
-                .Select(x => new IdNameDto { Id = x.GenreId, Name = x.Name })
+                .Select(x => new IdNameDto
+                {
+                    Id = x.GenreId,
+                    Name = x.Name
+                })
                 .ToListAsync(cancellationToken);
         }
 
         public async Task<IdNameDto?> GetValueByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Genres.AsNoTracking().Where(x => x.GenreId == id)
+            return await _dbContext.Genres.AsNoTracking().Where(x => x.GenreId == id)
                 .Select(x => new IdNameDto
                 {
                     Id = x.GenreId,
                     Name = x.Name
                 })
                 .FirstOrDefaultAsync(cancellationToken);
-
-            return entity;
         }
 
         public async Task<IEnumerable<IdNameDto>> GetValuesByIdsAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
@@ -101,7 +103,7 @@ namespace FranchiseScore.Data.EfCore.Repositories
                 return [];
             }
 
-            var entities = await _dbContext.Genres.AsNoTracking()
+            return await _dbContext.Genres.AsNoTracking()
                 .Where(x => ids.Contains(x.GenreId))
                 .Select(x => new IdNameDto
                 {
@@ -109,16 +111,18 @@ namespace FranchiseScore.Data.EfCore.Repositories
                     Name = x.Name
                 })
                 .ToListAsync(cancellationToken);
-
-            return entities;
         }
 
         public async Task<IdNameDto?> GetValueByNameAsync(string name, CancellationToken cancellationToken = default)
         {
-            var entity = await _dbContext.Genres
-                .AsNoTracking().FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
-
-            return entity is null ? null : new IdNameDto { Id = entity.GenreId, Name = entity.Name };
+            return await _dbContext.Genres
+                .AsNoTracking().Where(x => x.Name == name)
+                .Select(x => new IdNameDto
+                {
+                    Id = x.GenreId,
+                    Name = x.Name
+                })
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task UpdateAsync(IdNameDto item, CancellationToken cancellationToken = default)
