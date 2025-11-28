@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FranchiseScore.Math
 {
-    public class BayesianAdjustment(ITitleRepository titleRepository,
+    public sealed class BayesianAdjustment(ITitleRepository titleRepository,
         [FromKeyedServices("franchise")] IBaseRepository<FranchiseDto> franchiseRepository)
     {
         private readonly ITitleRepository _titleRepository = titleRepository;
         private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository;
 
-        public async Task UpdateFranchiseScoreBayesianAdjustment(CancellationToken cancellationToken = default)
+        public async Task UpdateScore(CancellationToken cancellationToken = default)
         {
             // Bayesian shrinkage formula implementation.
             // Theory: see docs/bayesian_shrinkage_theory.md
