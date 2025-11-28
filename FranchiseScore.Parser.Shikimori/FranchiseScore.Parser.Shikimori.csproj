@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FranchiseScore.Core\FranchiseScore.Core.csproj" />
+    <ProjectReference Include="..\FranchiseScore.Data.EfCore\FranchiseScore.Data.EfCore.csproj" />
+    <ProjectReference Include="..\FranchiseScore.Data\FranchiseScore.Data.csproj" />
+    <ProjectReference Include="..\FranchiseScore.Parser\FranchiseScore.Parser.csproj" />
+  </ItemGroup>
+
+</Project>
