@@ -179,6 +179,9 @@ namespace FranchiseScore.Data.EfCore.Repositories
             return await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task<int> DeleteByFranchiseIdAsync(int franchiseId, CancellationToken cancellationToken = default)
+            => await _dbContext.Titles.Where(x => x.FranchiseId == franchiseId).ExecuteDeleteAsync(cancellationToken);
+
         public async Task<IEnumerable<TitleDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await _dbContext.Titles.AsNoTracking()
