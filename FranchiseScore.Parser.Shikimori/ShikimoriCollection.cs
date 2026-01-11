@@ -1,6 +1,4 @@
-﻿using FranchiseScore.Core.Dtos;
-using FranchiseScore.Data.Interfaces.Repositories;
-using Microsoft.Extensions.DependencyInjection;
+﻿using FranchiseScore.Data.Interfaces.Repositories;
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -11,10 +9,10 @@ namespace FranchiseScore.Parser.Shikimori
     public record ShikimoriJsonCollection(string Group, int Linked_id, string Text);
 
     public sealed class ShikimoriCollection(ITitleRepository titleRepository,
-        [FromKeyedServices("franchise")] IBaseRepository<FranchiseDto> franchiseRepository)
+        IFranchiseRepository franchiseRepository)
     {
         private readonly ITitleRepository _titleRepository = titleRepository;
-        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository;
+        private readonly IFranchiseRepository _franchiseRepository = franchiseRepository;
 
         public async Task<IEnumerable<ShikimoriJsonCollection>> CreateJsonCollection(bool saveToFile = false, CancellationToken cancellationToken = default)
         {
@@ -28,10 +26,9 @@ namespace FranchiseScore.Parser.Shikimori
 
                 titles = titles.OrderBy(x => x.StartDate ?? DateTime.MaxValue);
 
-                var linkedId = Convert.ToInt32(titles.First().Url.Split('/')[4]);
-                var comparerNameTitle = string.Join("\n", titles.Select(x => x.Name));
+                var linkedId = Convert.ToInt32(titles.OrderByDescending(x => x.Score).ThenBy(x => x.StartDate).First().Url.Split('/')[4]);
 
-                jsonCollections.Add(new ShikimoriJsonCollection("ТОП-500", linkedId, $"{franchise.Score.ToString(CultureInfo.InvariantCulture)}\n{comparerNameTitle}"));
+                jsonCollections.Add(new ShikimoriJsonCollection("ТОП-500", linkedId, $"{franchise.Score.ToString(CultureInfo.InvariantCulture)}"));
             }
 
             if (saveToFile)

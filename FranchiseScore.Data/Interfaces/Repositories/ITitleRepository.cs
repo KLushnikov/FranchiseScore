@@ -8,5 +8,6 @@ namespace FranchiseScore.Data.Interfaces.Repositories
         Task<decimal> GetGlobalAverageRatingAsync(CancellationToken cancellationToken = default);
         Task<int> GetMedianScoredUsersAsync(CancellationToken cancellationToken = default);
         Task<IEnumerable<TitleDto>> GetTitleDtosByFranchiseDtoAsync(FranchiseDto franchise, CancellationToken cancellationToken = default);
+        Task<int> DeleteByFranchiseIdAsync(int franchiseId, CancellationToken cancellationToken = default);
     }
 }

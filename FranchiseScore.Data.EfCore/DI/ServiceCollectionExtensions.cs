@@ -23,11 +23,11 @@ namespace FranchiseScore.Data.EfCore.DI
 
             // Repositories
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, DemographicRepository>("demographic");
-            services.AddKeyedScoped<IBaseRepository<FranchiseDto>, FranchiseRepository>("franchise");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, GenreRepository>("genre");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, SourceRepository>("source");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, StudioRepository>("studio");
             services.AddKeyedScoped<IBaseRepository<IdNameDto>, ThemeRepository>("theme");
+            services.AddScoped<IFranchiseRepository, FranchiseRepository>();
             services.AddScoped<ITitleRepository, TitleRepository>();
 
             // Services

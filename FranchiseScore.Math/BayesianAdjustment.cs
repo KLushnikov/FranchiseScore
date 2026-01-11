@@ -1,14 +1,12 @@
-﻿using FranchiseScore.Core.Dtos;
-using FranchiseScore.Data.Interfaces.Repositories;
-using Microsoft.Extensions.DependencyInjection;
+﻿using FranchiseScore.Data.Interfaces.Repositories;
 
 namespace FranchiseScore.Math
 {
     public sealed class BayesianAdjustment(ITitleRepository titleRepository,
-        [FromKeyedServices("franchise")] IBaseRepository<FranchiseDto> franchiseRepository)
+        IFranchiseRepository franchiseRepository)
     {
         private readonly ITitleRepository _titleRepository = titleRepository;
-        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository;
+        private readonly IFranchiseRepository _franchiseRepository = franchiseRepository;
 
         public async Task UpdateScore(CancellationToken cancellationToken = default)
         {

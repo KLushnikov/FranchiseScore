@@ -11,21 +11,21 @@ namespace FranchiseScore.Parser.MyAnimeList
 {
     public class TopParser(
         [FromKeyedServices("demographic")] IBaseRepository<IdNameDto> demographicRepository,
-        [FromKeyedServices("franchise")] IBaseRepository<FranchiseDto> franchiseRepository,
         [FromKeyedServices("genre")] IBaseRepository<IdNameDto> genreRepository,
         [FromKeyedServices("source")] IBaseRepository<IdNameDto> sourceRepository,
         [FromKeyedServices("studio")] IBaseRepository<IdNameDto> studioRepository,
         [FromKeyedServices("theme")] IBaseRepository<IdNameDto> themeRepository,
+        IFranchiseRepository franchiseRepository,
         ITitleRepository titleRepository)
     {
         private int _limit = 0;
         private readonly string _url = "https://myanimelist.net/topanime.php?limit=";
         private readonly IBaseRepository<IdNameDto> _demographicRepository = demographicRepository ?? throw new ArgumentNullException(nameof(demographicRepository));
-        private readonly IBaseRepository<FranchiseDto> _franchiseRepository = franchiseRepository ?? throw new ArgumentNullException(nameof(franchiseRepository));
         private readonly IBaseRepository<IdNameDto> _genreRepository = genreRepository ?? throw new ArgumentNullException(nameof(genreRepository));
         private readonly IBaseRepository<IdNameDto> _sourceRepository = sourceRepository ?? throw new ArgumentNullException(nameof(sourceRepository));
         private readonly IBaseRepository<IdNameDto> _studioRepository = studioRepository ?? throw new ArgumentNullException(nameof(studioRepository));
         private readonly IBaseRepository<IdNameDto> _themeRepository = themeRepository ?? throw new ArgumentNullException(nameof(themeRepository));
+        private readonly IFranchiseRepository _franchiseRepository = franchiseRepository ?? throw new ArgumentNullException(nameof(franchiseRepository));
         private readonly ITitleRepository _titleRepository = titleRepository ?? throw new ArgumentNullException(nameof(titleRepository));
 
         public async Task StartAsync(CancellationToken cancellationToken = default)

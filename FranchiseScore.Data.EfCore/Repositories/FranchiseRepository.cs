@@ -6,7 +6,7 @@ using System.Diagnostics;
 
 namespace FranchiseScore.Data.EfCore.Repositories
 {
-    public class FranchiseRepository(FranchiseDbContext dbContext) : IBaseRepository<FranchiseDto>
+    public class FranchiseRepository(FranchiseDbContext dbContext) : IFranchiseRepository
     {
         private readonly FranchiseDbContext _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
 
@@ -180,6 +180,16 @@ namespace FranchiseScore.Data.EfCore.Repositories
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<int?> GetLastAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_dbContext.Franchises.Any())
+            {
+                return null;
+            }
+
+            return await _dbContext.Franchises.MaxAsync(x => x.FranchiseId, cancellationToken);
         }
     }
 }
