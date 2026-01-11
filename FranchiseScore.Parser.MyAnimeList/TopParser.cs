@@ -9,6 +9,15 @@ using System.Net;
 
 namespace FranchiseScore.Parser.MyAnimeList
 {
+    public class AnimeScoreNotFoundException : Exception
+    {
+        public AnimeScoreNotFoundException() : base() { }
+
+        public AnimeScoreNotFoundException(string message) : base(message) { }
+
+        public AnimeScoreNotFoundException(string? message, Exception? innerException) : base(message, innerException) { }
+    }
+
     public class TopParser(
         [FromKeyedServices("demographic")] IBaseRepository<IdNameDto> demographicRepository,
         [FromKeyedServices("genre")] IBaseRepository<IdNameDto> genreRepository,
@@ -34,6 +43,13 @@ namespace FranchiseScore.Parser.MyAnimeList
             httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Bot/1.0)");
             var xpath = ".//table[@class='top-ranking-table']/tr/td/div/div/h3/a";
 
+            var lastFranchiseId = await _franchiseRepository.GetLastAsync(cancellationToken);
+            if (lastFranchiseId is not null)
+            {
+                await _titleRepository.DeleteByFranchiseIdAsync((int)lastFranchiseId, cancellationToken);
+                await _franchiseRepository.DeleteAsync((int)lastFranchiseId, cancellationToken);
+            }
+
             for (_limit = 0; ; _limit += 50)
             {
                 using var doc = await httpClient.GetAsync(_url + _limit.ToString(), cancellationToken);
@@ -48,7 +64,6 @@ namespace FranchiseScore.Parser.MyAnimeList
                 var html = await doc.Content.ReadAsStringAsync(cancellationToken);
                 var docHtml = new HtmlDocument();
                 docHtml.LoadHtml(html);
-
 
                 var nodes = docHtml.DocumentNode.SelectNodes(xpath);
 
@@ -71,9 +86,21 @@ namespace FranchiseScore.Parser.MyAnimeList
                     }
 
                     List<TitleDto> titles = [];
-
-                    await ParsingTitleAsync(url, titles, httpClient, cancellationToken);
-                    await Task.Delay(TimeSpan.FromSeconds(new Random().Next(1, 5)), cancellationToken);
+                    try
+                    {
+                        await ParsingTitleAsync(url, titles, httpClient, cancellationToken);
+                    }
+                    catch (AnimeScoreNotFoundException ex)
+                    {
+                        Debug.WriteLine($"Anime score not found for {url}: {ex.Message}");
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"{ex.Message}");
+                        throw;
+                    }
+                    await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
 
                     if (titles.Count == 0)
                     {
@@ -98,7 +125,7 @@ namespace FranchiseScore.Parser.MyAnimeList
                     }
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(new Random().Next(1, 5)), cancellationToken);
+                await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
             }
         }
 
@@ -126,7 +153,7 @@ namespace FranchiseScore.Parser.MyAnimeList
             var scoreNode = docHtml.DocumentNode.SelectSingleNode(".//div[contains(@class,'score-label')]");
             if (scoreNode.InnerText == "N/A")
             {
-                throw new Exception("Found a title with an N/A score");
+                throw new AnimeScoreNotFoundException("Found a title with an N/A score");
             }
 
             var nameNode = docHtml.DocumentNode.SelectSingleNode(".//h1[contains(@class, 'title-name')]/strong");
@@ -173,39 +200,41 @@ namespace FranchiseScore.Parser.MyAnimeList
             var source = GetNodeValueByKey(docHtml, "Source")!;
             title.Source = await _sourceRepository.GetOrCreateAsync(new IdNameDto() { Name = source }, cancellationToken);
 
-            var fullStoryNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Full Story:')]]");
+            /*var fullStoryNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Full Story:')]]");
             if (fullStoryNodes is not null)
             {
                 await _titleRepository.GetOrCreateAsync(title, cancellationToken);
                 return;
-            }
+            }*/
 
-            var parentStoryNode = docHtml.DocumentNode.SelectSingleNode("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Parent Story:')]]//ul/li/a/@href");
+            var allRelatedNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'related-entries')]//td[@class='ar fw-n borderClass nowrap' " +
+                "and normalize-space()!='Character:' and normalize-space()!='Alternative Setting:' and normalize-space()!='Other:' and normalize-space()!='Parent Story:'] /following-sibling::td//a");
+            //var parentStoryNode = docHtml.DocumentNode.SelectSingleNode("//div[contains(@class, 'related-entries')]//tr[td[contains(., 'Parent Story:')]]//ul/li/a/@href");
             var sequelsNodes = docHtml.DocumentNode.SelectNodes("//div[contains(@class, 'relation') and (contains(., 'Prequel') or contains(., 'Sequel'))]/following-sibling::div[contains(@class, 'title')]/a");
 
-            if (sequelsNodes is null && parentStoryNode is not null
+            /*if (sequelsNodes is null && parentStoryNode is not null
                 && !await IsSpinOffFromParentStoryAsync(httpClient, url, parentStoryNode.GetAttributeValue("href", ""), cancellationToken))
             {
                 await _titleRepository.GetOrCreateAsync(title, cancellationToken);
                 return;
-            }
+            }*/
 
             titles.Add(title);
 
-            if (sequelsNodes is not null)
+            var allNods = (allRelatedNodes as IEnumerable<HtmlNode> ?? [])
+                .Concat(sequelsNodes as IEnumerable<HtmlNode> ?? []);
+
+            foreach (var node in allNods)
             {
-                foreach (var sequelNode in sequelsNodes)
+                try
                 {
-                    try
-                    {
-                        var sequelUrl = sequelNode.GetAttributeValue("href", "");
-                        await ParsingTitleAsync(sequelUrl, titles, httpClient, cancellationToken);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"Error sequel: {ex}");
-                        continue;
-                    }
+                    var sequelUrl = node.GetAttributeValue("href", "");
+                    await ParsingTitleAsync(sequelUrl, titles, httpClient, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Error sequels: {ex.Message}");
+                    continue;
                 }
             }
         }

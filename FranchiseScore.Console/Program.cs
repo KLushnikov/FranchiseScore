@@ -34,10 +34,11 @@ namespace FranchiseScore
                     ?? throw new Exception("Failed to create TopParser");
 
                 var scoreMath = (serviceActivater?.Create<BayesianAdjustment>())
-                    ?? throw new Exception("Failed to create TopParser");
+                    ?? throw new Exception("Failed to create BayesianAdjustment");
 
                 var shikimoriCollection = (serviceActivater?.Create<ShikimoriCollection>())
-                    ?? throw new Exception("Failed to create TopParser");
+                    ?? throw new Exception("Failed to create ShikimoriCollection");
+
 
                 await topParser!.StartAsync(cts.Token);
                 await scoreMath.UpdateScore(cts.Token);
